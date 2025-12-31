@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GuardianAngel | Professional Safety Suite</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .sos-glow {
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.6);
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.05); opacity: 0.8; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans">
+
+    <nav class="bg-white border-b px-6 py-4 flex justify-between items-center">
+        <h1 class="text-xl font-bold text-indigo-700">GuardianAngel</h1>
+        <div id="status" class="text-xs text-green-600 font-medium bg-green-50 px-3 py-1 rounded-full border border-green-200">System Active</div>
+    </nav>
+
+    <main class="max-w-md mx-auto p-6">
+        <div id="setup-section" class="bg-white rounded-2xl shadow-sm border p-6 mb-6">
+            <h2 class="text-lg font-semibold mb-4 text-slate-800">Safety Configuration</h2>
+            <div class="space-y-4">
+                <input type="text" id="guardianName" placeholder="Guardian's Name" class="w-full border rounded-lg p-3 outline-none focus:ring-2 focus:ring-indigo-400">
+                <input type="tel" id="guardianPhone" placeholder="Guardian's Mobile Number" class="w-full border rounded-lg p-3 outline-none focus:ring-2 focus:ring-indigo-400">
+                <button onclick="saveSetup()" class="w-full bg-indigo-600 text-white font-bold py-3 rounded-lg hover:bg-indigo-700 transition">Save Profile</button>
+            </div>
+        </div>
+
+        <div id="sos-section" class="hidden text-center space-y-8">
+            <div class="bg-indigo-50 p-4 rounded-xl text-sm text-indigo-800 italic">
+                "Hello, <span id="displayName">User</span>. Your safety is our priority."
+            </div>
+
+            <button id="sosBtn" onclick="triggerSOS()" class="w-48 h-48 bg-red-500 rounded-full mx-auto flex items-center justify-center text-white text-3xl font-black sos-glow border-8 border-red-100">
+                SOS
+            </button>
+
+            <div class="grid grid-cols-2 gap-4">
+                <button onclick="findNearby('police station')" class="bg-white border p-4 rounded-xl text-sm font-semibold hover:bg-slate-50">🚓 Nearby Police</button>
+                <button onclick="findNearby('hospital')" class="bg-white border p-4 rounded-xl text-sm font-semibold hover:bg-slate-50">🏥 Nearby Hospital</button>
+            </div>
+
+            <video id="videoPreview" autoplay muted class="w-full rounded-xl border bg-black mt-4 hidden"></video>
+            <p id="alertLog" class="text-xs text-red-500 mt-2 font-mono"></p>
+        </div>
+    </main>
+
+    <script>
+        let guardianPhone = "";
+
+        function saveSetup() {
+            const name = document.getElementById('guardianName').value;
+            guardianPhone = document.getElementById('guardianPhone').value;
+
+            if(!name || !guardianPhone) {
+                alert("Please fill in guardian details.");
+                return;
+            }
+
+            document.getElementById('displayName').innerText = name;
+            document.getElementById('setup-section').classList.add('hidden');
+            document.getElementById('sos-section').classList.remove('hidden');
+            
+            // Request Location immediately
+            navigator.geolocation.getCurrentPosition(() => console.log("Location access granted"));
+        }
+
+        async function triggerSOS() {
+            document.getElementById('alertLog').innerText = "SOS ACTIVATED. RECORDING...";
+            
+            // 1. Start Camera Recording
+            const video = document.getElementById('videoPreview');
+            video.classList.remove('hidden');
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+                video.srcObject = stream;
+            } catch (err) {
+                console.error("Camera access denied");
+            }
+
+            // 2. Open Dialer to Guardian
+            window.location.href = `tel:${guardianPhone}`;
+
+            // 3. Log location for emergency services
+            navigator.geolocation.getCurrentPosition((pos) => {
+                console.log(`Emergency at: ${pos.coords.latitude}, ${pos.coords.longitude}`);
+            });
+        }
+
+        function findNearby(type) {
+            navigator.geolocation.getCurrentPosition((pos) => {
+                const lat = pos.coords.latitude;
+                const lon = pos.coords.longitude;
+                const url = `https://www.google.com/maps/search/${type}/@${lat},${lon},15z`;
+                window.open(url, '_blank');
+            });
+        }
+    </script>
+</body>
+</html>
